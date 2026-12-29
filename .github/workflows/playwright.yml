@@ -19,7 +19,6 @@ on:
           - test:e2e
           - test:api
           - test:web
-          - test:datadriven
         default: "test:e2e"
       browser:
         description: "Select browser"
@@ -57,8 +56,8 @@ jobs:
       - name: 🎭 Install Playwright Browsers
         run: npx playwright install --with-deps
 
-      # - name: ⚙️ Create .env File
-      #   run: Copy-Item .env.example .env
+      - name: ⚙️ Create .env File
+        run: Copy-Item .env.example .env
 
       - name: 🧪 Run Playwright Tests
         run: |
@@ -93,19 +92,18 @@ jobs:
           path: reports/
           retention-days: 30
 
-      # - name: 📋 Upload Custom Report
-      #   if: always()
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: custom-report
-      #     path: custom-report/
-      #     retention-days: 30
+      - name: 📋 Upload Custom Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: custom-report
+          path: custom-report/
+          retention-days: 30
 
-      # - name: 📈 Upload Allure Results
-      #   if: always()
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: allure-results
-      #     path: allure-results/
-      #     retention-days: 30
-
+      - name: 📈 Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: allure-results/
+          retention-days: 30
