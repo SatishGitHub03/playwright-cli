@@ -68,9 +68,22 @@ jobs:
           $tag = $suite -replace 'test:', ''
           $browserFlag = "--project=$browser"
           $modeFlag = if ($mode -eq 'headed') { '--headed' } else { '' }
-          npx playwright test --grep "@$tag" $browserFlag $modeFlag --reporter=dot --output=test-results
+          npx playwright test --grep "@$tag" $browserFlag $modeFlag --output=test-results
         env:
           CI: "1"
+          
+      - name: Debug Report Directory
+        if: always()
+        shell: pwsh
+        run: |
+          Write-Host "Current directory:"
+          Get-Location
+
+          if (Test-Path "reports") {
+            Get-ChildItem "reports" -Recurse
+          } else {
+            Write-Host "Reports folder NOT FOUND"
+          }
 
       - name: 📊 Upload Playwright HTML Report
         if: always()
