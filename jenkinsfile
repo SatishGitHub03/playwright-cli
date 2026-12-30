@@ -18,6 +18,7 @@ pipeline {
   agent any
   tools {
     git 'Default'
+    nodejs 'Default'
   }
   options { timestamps() }
   parameters {
@@ -46,6 +47,20 @@ pipeline {
       steps {
         checkout scm
       }
+    }
+    stage('Verify Tools') {
+        steps {
+            powershell '''
+                Write-Host "Node.js Version:"
+                node --version
+
+                Write-Host "NPM Version:"
+                npm.cmd --version
+
+                Write-Host "Git Version:"
+                git --version
+            '''
+        }
     }
     stage('📦 Install Dependencies') {
       steps {
