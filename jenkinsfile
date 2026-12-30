@@ -88,7 +88,7 @@ pipeline {
   post {
     always {
       archiveArtifacts artifacts: 'reports/**,custom-report/**,allure-results/**', allowEmptyArchive: true
-      junit testResults: 'reports/results.xml', allowEmptyResults: true
+      junit testResults: 'reports/junit-results.xml', allowEmptyResults: true
       allure includeProperties: false, results: [[path: 'allure-results']]
       publishHTML([
         allowMissing: true,
