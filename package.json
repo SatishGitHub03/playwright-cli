@@ -11,7 +11,10 @@
     "test:regression": "playwright test --grep @regression",
     "test:e2e": "playwright test --grep @e2e",
     "test:master:headed": "playwright test --grep @master --headed",
-    "test:sanity:debug": "playwright test --grep @sanity --debug"
+    "test:sanity:debug": "playwright test --grep @sanity --debug",
+    "perf:k6:smoke": "k6 run -e K6_PROFILE=smoke performance/k6/api.js",
+    "perf:k6:load": "k6 run -e K6_PROFILE=load performance/k6/api.js",
+    "perf:k6:stress": "k6 run -e K6_PROFILE=stress performance/k6/api.js"
   },
   "keywords": [],
   "author": "",

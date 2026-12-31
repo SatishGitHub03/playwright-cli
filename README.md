@@ -53,11 +53,19 @@ Confirm the URLs and test accounts are valid for your target before running a su
 | `.github/workflows/playwright.yml` | GitHub Actions workflow |
 | `jenkinsfile` | Jenkins pipeline |
 | `dockerfile`, `docker-compose.yml`, `docker-entrypoint.sh` | Containerized test execution |
-| `.github/agents/`, `.github/skills/` | Copilot custom agents and the test-authoring skill |
+| `.github/agents/`, `.github/skills/` | Copilot custom agents, including the k6 performance subagent, and the test-authoring skill |
 
 The `homePage` fixture navigates to `WEB_APP_URL`. Other page-object fixtures wrap the current Playwright page and do not navigate on their own; request `homePage` when the test needs that initial navigation.
 
 For detailed framework conventions, see [Framework-Step-By-Step.md](./docs/Framework-Step-By-Step.md) and [playwright-mcp-context.md](./playwright-mcp-context.md).
+
+## k6 API performance scripts
+
+Bounded smoke, load, and controlled stress scripts are under `performance/k6/`. They require an
+explicitly authorized non-production `K6_BASE_URL`; they have no public/demo or production
+fallback and perform only read-only `GET /products` and `GET /products/1` checks. See
+[performance/k6/README.md](./performance/k6/README.md) for prerequisites, profiles, and commands.
+No k6 test is run by this repository's normal Playwright workflow.
 
 ## Run and type-check
 
