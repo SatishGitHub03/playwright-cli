@@ -1,101 +1,135 @@
-# Playwright TypeScript Test Framework
+# Playwright OpenCart Automation
 
-Playwright tests for OpenCart web flows and FakeStore API endpoints. Tests use TypeScript, Playwright Test, page objects, fixtures, tagged suites, and HTML/JSON/JUnit reports.
+This repository contains Playwright Test automation written in TypeScript. The web suite covers OpenCart customer flows; the API suite exercises FakeStore endpoints. Tests use page objects, custom fixtures, tagged suites, and multiple reporters.
 
-## 1. Setup
+## Quick start
 
 ### Requirements
 
 - Node.js LTS and npm
 - Git
-- Chromium (installed with Playwright below)
-- Docker Desktop with Compose, only if using the Docker workflow
+- A reachable web application and API for the suites you intend to run
+- Chromium, installed below
+- Docker Desktop with Compose, only if using Docker
 
-### Install
-
-From the project root:
+From the repository root, create local environment configuration, install dependencies, install Chromium, and type-check the project:
 
 ```powershell
 Copy-Item .env.example .env
 npm ci
 npx playwright install chromium
+npm run typecheck
 ```
 
-On macOS/Linux, use `cp .env.example .env` instead of `Copy-Item`.
+On macOS or Linux, replace the first command with `cp .env.example .env`.
 
-Review `.env` and set the web URL, API URL, and any credentials or database settings your tests need. Keep `.env` private; it is excluded from Git and the Docker build context.
+Edit `.env` for your environment before running tests. Do not commit it or place credentials in test source or reports. The test runner does not start the OpenCart application or FakeStore API; those services must be reachable separately.
 
-## 2. Framework map and usage
+## Configuration
+
+The main settings are documented in `.env.example`:
+
+- `WEB_APP_URL`: OpenCart-compatible web application URL. The template currently points to `https://awesomeqa.com/ui/`; the fixture fallback is `http://localhost/opencart/upload/`.
+- `API_BASE_URL`: FakeStore API base URL.
+- Database settings: optional and only needed by tests that connect to a database.
+- Credentials and other test values: provide values appropriate for the target environment. Defining a variable in `.env` has no effect unless the test code reads it.
+
+Confirm the URLs and test accounts are valid for your target before running a suite. The current end-to-end web test registers a generated customer; login data files are examples and are not currently wired into a dedicated data-driven login test.
+
+## Framework layout
 
 | Path | Purpose |
 | --- | --- |
-| `tests/web/`, `tests/api/` | Playwright test specs. Add tests as `*.spec.ts` and tag test titles (for example, `@web`, `@api`, `@sanity`). |
-| `pages/` | Page Object Model classes for OpenCart pages and their interactions. |
-| `fixtures/pageFixtures.ts` | Extends Playwright fixtures with page objects and navigates to `WEB_APP_URL`. |
-| `api/endpoints/routes.ts` | Shared FakeStore API base URL and endpoint paths. |
-| `api/schemas/` | JSON schemas used when validating API responses. |
-| `utils/` | Shared helpers, generated test data, JSON/CSV/XLSX reader, optional database client, and custom reporter. |
-| `test-data/` | CSV, JSON, and Excel sample data for data-driven tests. |
-| `config/` | Reserved for framework configuration modules. |
-| `playwright.config.ts` | Test discovery, projects, retries, browser settings, and reporters. |
-| `tsconfig.json` | TypeScript compiler options and included source folders. |
-| `package.json` / `package-lock.json` | npm scripts and locked dependency versions. Use `npm ci` to install consistently. |
-| `.env.example` / `.env` | Environment-variable template and local settings. Do not commit `.env`. |
-| `.gitignore` / `.dockerignore` | Exclude local dependencies, secrets, and generated output from Git and Docker builds. |
-| `env_setup.bat` | Legacy package-by-package installer; prefer `npm ci` so the lockfile is honored. |
-| `prompts/`, `docs/` | Supporting prompts and longer framework guides; not required to run tests. |
+| `tests/web/` | OpenCart browser tests |
+| `tests/api/` | FakeStore API tests using Playwright's `request` fixture |
+| `pages/` | Page Object Model classes for web interactions |
+| `fixtures/pageFixtures.ts` | Exposes page objects as typed fixtures |
+| `api/endpoints/routes.ts` | Shared FakeStore endpoint paths and default base URL |
+| `api/schemas/` | JSON schemas used by API response checks |
+| `test-data/` | Example JSON, CSV, and Excel data |
+| `utils/` | Data readers/generators, helpers, database client, and custom reporter |
+| `playwright.config.ts` | Test discovery, browser projects, retries, and reporters |
+| `tsconfig.json` | TypeScript compiler options and included files |
+| `.github/workflows/playwright.yml` | GitHub Actions workflow |
+| `jenkinsfile` | Jenkins pipeline |
+| `dockerfile`, `docker-compose.yml`, `docker-entrypoint.sh` | Containerized test execution |
+| `.github/agents/`, `.github/skills/` | Copilot custom agents and the test-authoring skill |
 
-The Playwright config currently enables **Chromium only**. It writes the HTML report and JSON/JUnit results under `reports/`; screenshots, videos, traces, and other test output are stored in `test-results/`.
+The `homePage` fixture navigates to `WEB_APP_URL`. Other page-object fixtures wrap the current Playwright page and do not navigate on their own; request `homePage` when the test needs that initial navigation.
 
-### Run tests locally
+For detailed framework conventions, see [Framework-Step-By-Step.md](./docs/Framework-Step-By-Step.md) and [playwright-mcp-context.md](./playwright-mcp-context.md).
+
+## Run and type-check
+
+Run all TypeScript checks:
 
 ```bash
-npm run typecheck                         # Type-check all included TypeScript files
-npx playwright test                         # All tests
-npm run test:master                         # @master
-npm run test:sanity                          # @sanity
-npm run test:regression                      # @regression
-npm run test:e2e                             # @e2e
-npm run test:api                             # @api
-npm run test:web                             # @web
-npx playwright test tests/api/auth.spec.ts  # One spec
-npx playwright show-report reports           # Open HTML report
+npm run typecheck
 ```
 
-`test:master:headed` and `test:sanity:debug` are also available in `package.json`. Tests are selected by tags in their titles. `CI=1` enables retries, one worker, and headless mode.
-GitHub Actions and Jenkins run `npm run typecheck` after installing dependencies and before running tests.
+Run Playwright tests:
 
-## 3. GitHub Actions
+```bash
+npx playwright test                         # All discovered tests
+npx playwright test tests/api/auth.spec.ts  # One spec
+npm run test:master                         # Tests tagged @master
+npm run test:sanity                          # Tests tagged @sanity
+npm run test:regression                      # Tests tagged @regression
+npm run test:e2e                             # Tests tagged @e2e
+npm run test:api                             # Tests tagged @api
+npm run test:web                             # Tests tagged @web
+```
 
-The workflow is [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml).
+For headed or debug runs:
 
-- Automatically runs on pushes and pull requests targeting `master`.
-- To start manually, open **Actions → Playwright Tests → Run workflow**.
-- Choose a suite (`test:master`, `test:sanity`, `test:regression`, `test:e2e`, `test:api`, or `test:web`), browser, and headed/headless mode. The workflow removes `test:` and filters by the corresponding `@tag`.
-- The job checks out the code, installs Node LTS and npm dependencies, installs Playwright browsers, creates `.env` from `.env.example`, then runs the selected tag and project.
-- `CI=1` is set for the test step. Report folders are uploaded after the run, including failed runs; artifacts are retained for 30 days.
+```bash
+npm run test:master:headed
+npm run test:sanity:debug
+```
 
-Only Chromium is enabled in `playwright.config.ts` today. Although the manual workflow lists Firefox and WebKit, select Chromium unless those projects are enabled in the Playwright config. The active reporters are HTML, JSON, and JUnit; the custom reporter and Allure reporter are present but commented out in the config.
+The active Playwright project is **Chromium only**. GitHub Actions and Jenkins currently offer only that configured browser. Firefox and WebKit are not enabled.
 
-## 4. Docker
+`npm run typecheck` checks included TypeScript files without emitting JavaScript. It does not execute tests or validate runtime browser behavior.
 
-Docker packages the matching Playwright browser runtime and project dependencies. Compose supplies the environment, source/artifact mounts, and test command.
+## Reports and artifacts
 
-Create `.env` as described in Setup, then run from the project root:
+The configured reporters produce:
+
+- Playwright HTML, JSON, and JUnit reports under `reports/`
+- Custom HTML reports under `custom-report/`
+- Allure result files under `allure-results/`
+- Traces, screenshots, and videos under `test-results/` according to the Playwright config
+
+Open the Playwright HTML report with:
+
+```bash
+npx playwright show-report reports
+```
+
+Reports may contain test output and diagnostic details; treat them as potentially sensitive. GitHub Actions uploads report artifacts and retains them for 30 days.
+
+## CI
+
+GitHub Actions runs on pushes and pull requests to `master`, and supports manual runs from **Actions → Playwright Tests → Run workflow**. See the [GitHub Actions workflow](./.github/workflows/playwright.yml) and [Jenkins pipeline](./jenkinsfile) for parameters and artifact handling.
+
+Both pipelines install dependencies, run `npm run typecheck`, then run the selected Playwright suite. Their browser selection is currently limited to Chromium.
+
+## Docker
+
+Docker Compose runs the test runner; it does not start the application under test. Create `.env` first, then run from the repository root:
 
 ```bash
 docker compose build --pull
-docker compose run --rm playwright-tests             # All tests
-docker compose run --rm playwright-tests e2e         # @e2e
-docker compose run --rm playwright-tests api         # @api
-docker compose run --rm playwright-tests web --headed --workers 2
+docker compose run --rm playwright-tests                 # All tests
+docker compose run --rm playwright-tests e2e              # @e2e
+docker compose run --rm playwright-tests api              # @api
+docker compose run --rm playwright-tests web --workers 2  # @web
 ```
 
-How the files work together:
+The container sets `CI=1` and mounts report/artifact directories back to the host. The entrypoint supports `all`, `sanity`, `regression`, `web`, `api`, `master`, and `e2e`.
 
-1. `docker-compose.yml` builds the image using `dockerfile`, loads `.env`, sets `CI=1`, and mounts source and report directories.
-2. `dockerfile` starts from the Playwright image, installs dependencies with `npm ci`, copies the framework, and sets `docker-entrypoint.sh` as the entrypoint.
-3. `docker-entrypoint.sh` maps a suite name such as `e2e` to `npm run test:e2e`; `all` runs `npx playwright test`. Extra arguments are forwarded to Playwright.
-4. Reports and test artifacts are written to the host folders `reports/`, `allure-results/`, `allure-report/`, `custom-report/`, and `test-results/`.
+## Current scope notes
 
-The entrypoint currently supports `all`, `sanity`, `regression`, `web`, `api`, `master`, and `e2e`. A `datadriven` npm script is not currently configured. Rebuild after changing dependencies or the Dockerfile. The Compose file expects a local `.env`; do not commit secrets in it.
+- OpenCart login is currently exercised as part of the end-to-end shopping flow; there is no standalone data-driven login spec.
+- API tests target FakeStore, not the OpenCart application API.
+- JSON, CSV, and Excel login data files are examples; they are not all consumed by current web tests.
