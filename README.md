@@ -50,6 +50,7 @@ The Playwright config currently enables **Chromium only**. It writes the HTML re
 ### Run tests locally
 
 ```bash
+npm run typecheck                         # Type-check all included TypeScript files
 npx playwright test                         # All tests
 npm run test:master                         # @master
 npm run test:sanity                          # @sanity
@@ -62,6 +63,7 @@ npx playwright show-report reports           # Open HTML report
 ```
 
 `test:master:headed` and `test:sanity:debug` are also available in `package.json`. Tests are selected by tags in their titles. `CI=1` enables retries, one worker, and headless mode.
+GitHub Actions and Jenkins run `npm run typecheck` after installing dependencies and before running tests.
 
 ## 3. GitHub Actions
 
